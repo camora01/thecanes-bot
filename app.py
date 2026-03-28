@@ -18,6 +18,9 @@ VERIFY_TOKEN = os.environ.get("VERIFY_TOKEN", "thecanes_verify_2024")
 ACCESS_TOKEN = os.environ.get("WHATSAPP_TOKEN", "TU_ACCESS_TOKEN_AQUI")
 PHONE_NUMBER_ID = os.environ.get("PHONE_NUMBER_ID", "TU_PHONE_NUMBER_ID_AQUI")
 
+# Número del negocio que recibe las notificaciones de escalada
+NOTIFY_NUMBER = os.environ.get("NOTIFY_NUMBER", "18299080678")
+
 API_URL = f"https://graph.facebook.com/v19.0/{PHONE_NUMBER_ID}/messages"
 
 
@@ -107,6 +110,20 @@ def generar_respuesta(mensaje: str):
 # ─────────────────────────────────────────
 # ENVÍO DE MENSAJES
 # ─────────────────────────────────────────
+def notificar_negocio(from_number: str, texto_cliente: str, raza: str = None):
+    """Envía una notificación al número del negocio cuando hay una escalada."""
+    raza_txt = f"*Raza:* {raza}" if raza else "*Consulta:* necesita asesor"
+    msg = (
+        f"🔔 *Nuevo lead ThecanesCM*\n\n"
+        f"*Cliente:* +{from_number}\n"
+        f"{raza_txt}\n"
+        f"*Mensaje:* {texto_cliente}\n\n"
+        f"Respóndele directamente desde este número 👆"
+    )
+    enviar_mensaje(NOTIFY_NUMBER, msg)
+    print(f"🔔 Notificación enviada al negocio sobre cliente {from_number}")
+
+
 def enviar_mensaje(to: str, texto: str):
     headers = {
         "Authorization": f"Bearer {ACCESS_TOKEN}",
@@ -171,6 +188,16 @@ def recibir_mensaje():
         respuesta = generar_respuesta(texto_recibido)
         enviar_mensaje(from_number, respuesta)
         print(f"📤 Respuesta enviada a {from_number}")
+
+        # Notificar al negocio si hay escalada
+        raza = detectar_raza(texto_recibido)
+        intencion = detectar_intencion(texto_recibido)
+        necesita_escalada = (
+            intencion == "asesor" or
+            (raza and BREEDS[raza].get("escalar", False))
+        )
+        if necesita_escalada:
+            notificar_negocio(from_number, texto_recibido, raza)
 
     except (KeyError, IndexError) as e:
         print(f"⚠️ Error procesando mensaje: {e}")
