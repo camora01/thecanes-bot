@@ -53,6 +53,9 @@ def detectar_intencion(texto: str):
                      "temperamento", "tamaño", "cuidado", "cuéntame", "cuentame", "dime sobre",
                      "que es", "qué es", "como son", "cómo son"]
     asesor_keywords = ["asesor", "hablar con", "persona", "humano", "agente", "ayuda"]
+    cortesias = ["gracias", "excelente", "perfecto", "ok", "okay", "genial", "bien", "entendido",
+                 "claro", "listo", "de acuerdo", "chevere", "chévere", "buenisimo", "buenísimo",
+                 "super", "súper", "incredible", "increíble", "wow", "👍", "😊", "🙏"]
 
     # Usar palabra completa para evitar falsos positivos ("hi" dentro de "chihuahua")
     import re
@@ -61,6 +64,8 @@ def detectar_intencion(texto: str):
         return "saludo"
     if any(k in texto for k in asesor_keywords):
         return "asesor"
+    if any(k in texto for k in cortesias):
+        return "cortesia"
     if any(k in texto for k in precio_keywords):
         return "precio"
     if any(k in texto for k in info_keywords):
@@ -81,6 +86,9 @@ def generar_respuesta(mensaje: str):
 
     if intencion == "asesor":
         return ADVISOR_MSG
+
+    if intencion == "cortesia":
+        return "😊 Con gusto! Si tienes alguna otra pregunta sobre nuestras razas, aquí estamos. ¿En qué más te puedo ayudar?"
 
     raza = detectar_raza(mensaje)
 
